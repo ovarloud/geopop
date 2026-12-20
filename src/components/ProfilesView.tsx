@@ -24,7 +24,7 @@ export function ProfilesView({
   const sorted = [...profiles].sort((a, b) => b.xp - a.xp);
 
   return (
-    <div className="max-w-3xl mx-auto px-3.5 pt-3 pb-24 space-y-4">
+    <div className="max-w-3xl mx-auto px-3.5 pt-3 pb-28 space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Profils</h2>

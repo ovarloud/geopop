@@ -330,7 +330,7 @@ export default function App() {
           />
         ) : (
           /* ============== HOME / PLAY ============== */
-          <div className="max-w-4xl mx-auto px-3.5 pt-2.5 pb-20 space-y-3">
+          <div className="max-w-4xl mx-auto px-3.5 pt-2.5 pb-28 space-y-2.5">
             {/* Compact install banner (hidden automatically once installed standalone) */}
             {!installApp.standalone && !installApp.dismissed && (
               <InstallAppBanner
@@ -416,7 +416,7 @@ export default function App() {
             </div>
 
             {/* 3 Game Mode Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
               {MODE_CARDS.map((card) => {
                 const Icon = card.icon;
                 const active = mode === card.id;
@@ -429,7 +429,7 @@ export default function App() {
                       playSelect();
                       setMode(card.id);
                     }}
-                    className="p-3 rounded-[1.25rem] border-2 text-left flex items-center gap-3 transition active:translate-y-[2px]"
+                    className="p-2.5 sm:p-3 rounded-[1.15rem] sm:rounded-[1.25rem] border-2 text-center sm:text-left flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 transition active:translate-y-[2px]"
                     style={{
                       backgroundColor: active ? card.colorSoft : '#FFFFFF',
                       borderColor: active ? card.color : '#E1E9F6',
@@ -437,16 +437,23 @@ export default function App() {
                     }}
                   >
                     <span
-                      className="w-11 h-11 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-sm"
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-sm"
                       style={{ backgroundColor: card.color }}
                     >
                       <Icon className="w-5 h-5" />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[15px] font-extrabold text-slate-900 leading-tight">
-                        {card.title}
+                      <div className="text-[11px] sm:text-[15px] font-extrabold text-slate-900 leading-tight">
+                        {card.id === 'cities' ? (
+                          <>
+                            <span className="sm:hidden">Capitales</span>
+                            <span className="hidden sm:inline">{card.title}</span>
+                          </>
+                        ) : (
+                          card.title
+                        )}
                       </div>
-                      <div className="text-xs font-semibold text-slate-500 mt-0.5 leading-snug">
+                      <div className="hidden sm:block text-xs font-semibold text-slate-500 mt-0.5 leading-snug">
                         {card.subtitle}
                       </div>
                     </div>

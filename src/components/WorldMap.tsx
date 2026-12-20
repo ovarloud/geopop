@@ -467,6 +467,16 @@ export function WorldMap({
   const targetPt = targetPin ? projectLonLat(targetPin.lon, targetPin.lat) : null;
   const hintPt = hintPulseCoord ? projectLonLat(hintPulseCoord[0], hintPulseCoord[1]) : null;
 
+  const isInteractiveMap = interactionMode === 'country_quiz' || interactionMode === 'pin_quiz';
+
+  const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (isInteractiveMap || disabled) return;
+    if (interactionMode === 'picker') {
+      const hitEl = document.elementFromPoint(e.clientX, e.clientY);
+      handleTap(e.clientX, e.clientY, hitEl);
+    }
+  };
+
   return (
     <div
       ref={containerRef}
@@ -476,12 +486,13 @@ export function WorldMap({
         ref={svgRef}
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
         preserveAspectRatio="xMidYMid meet"
-        className="w-full h-full block touch-none"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onWheel={handleWheel}
+        className={`w-full h-full block ${isInteractiveMap ? 'touch-none' : 'touch-pan-y'}`}
+        onPointerDown={isInteractiveMap ? handlePointerDown : undefined}
+        onPointerMove={isInteractiveMap ? handlePointerMove : undefined}
+        onPointerUp={isInteractiveMap ? handlePointerUp : undefined}
+        onPointerCancel={isInteractiveMap ? handlePointerUp : undefined}
+        onWheel={isInteractiveMap ? handleWheel : undefined}
+        onClick={handleSvgClick}
         role="img"
         aria-label="Mappemonde interactive"
       >

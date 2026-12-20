@@ -53,7 +53,7 @@ export function PassportView({ profile, onReviewMissed }: PassportViewProps) {
   const missed = getMissedCountries(profile);
 
   return (
-    <div className="max-w-3xl mx-auto px-3.5 pt-3 pb-24 space-y-4">
+    <div className="max-w-3xl mx-auto px-3.5 pt-3 pb-28 space-y-4">
       {/* Level & Global mastery hero */}
       <div className="card-arcade p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
