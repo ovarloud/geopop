@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Core Pop & Arcade palette */
+  --bg-canvas: #F6F9FF;
+  --bg-card: #FFFFFF;
+  --bg-ocean: #C8EBFF;
+  --bg-ocean-deep: #9AD7FF;
+  --ink-primary: #18233A;
+  --ink-secondary: #53617A;
+  --ink-muted: #7C8AA3;
+  --border-soft: #E1E9F6;
+
+  /* Continent signature palettes */
+  --cont-europe: #FF5C8A;
+  --cont-europe-dark: #D63665;
+  --cont-europe-soft: #FFE4EC;
+
+  --cont-africa: #FF9F1C;
+  --cont-africa-dark: #D97706;
+  --cont-africa-soft: #FFF1D6;
+
+  --cont-asia: #00C2A8;
+  --cont-asia-dark: #009682;
+  --cont-asia-soft: #D8FAF4;
+
+  --cont-na: #3B82F6;
+  --cont-na-dark: #1D4ED8;
+  --cont-na-soft: #DBEAFE;
+
+  --cont-sa: #22C55E;
+  --cont-sa-dark: #15803D;
+  --cont-sa-soft: #DCFCE7;
+
+  --cont-oceania: #A855F7;
+  --cont-oceania-dark: #7E22CE;
+  --cont-oceania-soft: #F3E8FF;
+
+  --cont-world: #FF6B4A;
+  --cont-world-dark: #D9482B;
+  --cont-world-soft: #FFE8E1;
+
+  /* Semantic feedback */
+  --state-ok: #16A34A;
+  --state-ok-bright: #22C55E;
+  --state-ok-soft: #DCFCE7;
+  --state-err: #EF4444;
+  --state-err-dark: #DC2626;
+  --state-err-soft: #FEE2E2;
+  --state-gold: #F59E0B;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+
+  #root {
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Tactile arcade shell & safe-area helpers */
+.app-shell {
+  min-height: 100dvh;
+  background:
+    radial-gradient(900px 420px at 10% -10%, rgba(59, 130, 246, 0.14), transparent 60%),
+    radial-gradient(760px 380px at 95% 0%, rgba(255, 92, 138, 0.14), transparent 58%),
+    radial-gradient(700px 400px at 50% 105%, rgba(0, 194, 168, 0.12), transparent 60%),
+    var(--bg-canvas);
+}
+
+.safe-top {
+  padding-top: max(0.65rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+/* 3D pressable arcade buttons */
+.btn-arcade {
+  position: relative;
+  border-radius: 1.15rem;
+  font-weight: 700;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 110ms ease;
+  box-shadow: 0 5px 0 var(--btn-shadow, #1D4ED8), 0 8px 18px rgba(24, 35, 58, 0.12);
+}
+
+.btn-arcade:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+
+.btn-arcade:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--btn-shadow, #1D4ED8), 0 3px 8px rgba(24, 35, 58, 0.1);
+}
+
+.btn-arcade:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-arcade-soft {
+  background: #FFFFFF;
+  color: var(--ink-primary);
+  border: 2px solid var(--border-soft);
+  border-radius: 1rem;
+  box-shadow: 0 3px 0 #DCE5F2;
+  transition: transform 110ms ease, box-shadow 110ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.btn-arcade-soft:hover:not(:disabled) {
+  border-color: #C7D6EE;
+}
+
+.btn-arcade-soft:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #DCE5F2;
+}
+
+/* Crisp elevated arcade card */
+.card-arcade {
+  background: var(--bg-card);
+  border: 2px solid var(--border-soft);
+  border-radius: 1.35rem;
+  box-shadow: 0 4px 0 #E4ECF8, 0 10px 24px rgba(24, 35, 58, 0.05);
+}
+
+/* Map ocean backdrop */
+.ocean-surface {
+  background: radial-gradient(circle at 30% 20%, #DFF4FF 0%, #C4E9FF 52%, #A6DCFF 100%);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Animations */
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+  70% { opacity: 1; transform: scale(1.02) translateY(-1px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes slideUp {
+  0% { opacity: 0; transform: translateY(24px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shakeGentle {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.8); opacity: 0.9; }
+  100% { transform: scale(2.15); opacity: 0; }
+}
+
+@keyframes floatXp {
+  0% { opacity: 0; transform: translateY(8px) scale(0.85); }
+  25% { opacity: 1; transform: translateY(-6px) scale(1.08); }
+  100% { opacity: 0; transform: translateY(-34px) scale(0.95); }
+}
+
+@keyframes bounceSoft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.animate-pop-in {
+  animation: popIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-up {
+  animation: slideUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-shake {
+  animation: shakeGentle 340ms ease both;
+}
+
+.animate-float-xp {
+  animation: floatXp 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bounce-soft {
+  animation: bounceSoft 1.8s ease-in-out infinite;
+}
+
+.pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulseRing 1.25s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+}
+
+/* Hide scrollbars cleanly for horizontal continent pills */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Flag frame */
+.flag-frame {
+  border-radius: 0.9rem;
+  overflow: hidden;
+  border: 2px solid rgba(24, 35, 58, 0.1);
+  box-shadow: 0 6px 18px rgba(24, 35, 58, 0.1), 0 2px 0 rgba(24, 35, 58, 0.06);
+  background: #FFFFFF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-in,
+  .animate-slide-up,
+  .animate-shake,
+  .animate-float-xp,
+  .animate-bounce-soft,
+  .pulse-ring {
+    animation: none;
+  }
+}
