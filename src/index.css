@@ -64,6 +64,7 @@
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
+    overscroll-behavior-y: none;
   }
 
   #root {
@@ -77,6 +78,11 @@
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  svg {
+    -webkit-touch-callout: none;
   }
 
   h1, h2, h3, .font-display {

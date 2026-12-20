@@ -11,6 +11,11 @@ import {
 } from 'lucide-react';
 import { ALL_REGIONS, CONTINENT_MAP } from './data/continents';
 import { Header } from './components/Header';
+import {
+  InstallAppBanner,
+  InstallAppModal,
+  useInstallApp,
+} from './components/InstallAppBanner';
 import { PassportView } from './components/PassportView';
 import { ProfileModal } from './components/ProfileModal';
 import { ProfilesView } from './components/ProfilesView';
@@ -112,6 +117,8 @@ export default function App() {
 
   const [modalMode, setModalMode] = useState<'none' | 'create' | 'edit'>('none');
   const [editingProfile, setEditingProfile] = useState<PlayerProfile | null>(null);
+  const [installModalOpen, setInstallModalOpen] = useState(false);
+  const installApp = useInstallApp();
 
   // Persist state on every change
   useEffect(() => {
@@ -312,10 +319,26 @@ export default function App() {
               setModalMode('edit');
             }}
             onDeleteProfile={handleDeleteProfile}
+            onOpenInstall={
+              !installApp.standalone
+                ? () => {
+                    playTap();
+                    setInstallModalOpen(true);
+                  }
+                : undefined
+            }
           />
         ) : (
           /* ============== HOME / PLAY ============== */
           <div className="max-w-4xl mx-auto px-3.5 pt-2.5 pb-20 space-y-3">
+            {/* Compact install banner (hidden automatically once installed standalone) */}
+            {!installApp.standalone && !installApp.dismissed && (
+              <InstallAppBanner
+                onOpenModal={() => setInstallModalOpen(true)}
+                onDismiss={installApp.dismiss}
+              />
+            )}
+
             {/* Brand headline */}
             <div className="flex items-end justify-between gap-2 px-0.5">
               <div>
@@ -603,6 +626,14 @@ export default function App() {
             setEditingProfile(null);
             setModalMode('none');
           }}
+        />
+      )}
+
+      {installModalOpen && (
+        <InstallAppModal
+          canPromptNative={installApp.canPromptNative}
+          onTriggerNativePrompt={installApp.triggerNativePrompt}
+          onClose={() => setInstallModalOpen(false)}
         />
       )}
     </div>

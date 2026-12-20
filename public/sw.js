@@ -1,9 +1,20 @@
-const CACHE_NAME = 'geopop-cache-v1';
-const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'geopop-cache-v2';
+const PRECACHE = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -23,8 +34,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Cache-first for hashed build assets, stale-while-revalidate for shell/HTML
+  const isAsset = url.pathname.includes('/assets/');
+
   event.respondWith(
     caches.match(request).then((cached) => {
+      if (cached && isAsset) return cached;
+
       const fetchPromise = fetch(request)
         .then((response) => {
           if (response && response.status === 200 && response.type === 'basic') {

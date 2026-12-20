@@ -12,7 +12,37 @@ Un jeu de géographie mobile-first, coloré et fluide pour apprendre les **pays 
 - **188 pays & 103 grandes villes** vérifiés en français, avec anecdotes courtes après chaque réponse.
 - **Profils locaux séparés (`localStorage`)** : chacune son prénom, avatar, couleur, XP, séries, badges (12 à débloquer), maîtrise par continent et révision intelligente des erreurs.
 - **Audio léger Web Audio API** activable/désactivable (zéro fichier audio externe).
-- **PWA installable** sur l’écran d’accueil iOS et Android (hors-ligne inclus).
+- **Expérience iPhone plein écran (hors Safari)** + **projet natif Xcode / Capacitor** inclus dans `ios/`.
+
+## 1. Installer sur iPhone en 10 secondes (sans Mac)
+
+1. Ouvre **https://ovarloud.github.io/geopop/** dans **Safari** sur l’iPhone (un guide visuel s’affiche aussi directement dans l’app via le bouton **Installer**).
+2. Touche le bouton **Partager** en bas de Safari.
+3. Choisis **« Sur l’écran d’accueil »** puis **« Ajouter »**.
+4. Lance l’icône **GeoPop** depuis l’écran d’accueil : le jeu s’ouvre **en plein écran, sans barre Safari**, et fonctionne même hors connexion.
+
+*(Astuce : si le lien a été ouvert dans Chrome/Firefox sur iPhone, copie-le et ouvre-le dans Safari — Apple limite l’installation d’apps web à Safari.)*
+
+## 2. Installer la vraie application native iOS (via Mac + Xcode)
+
+Un projet natif **Capacitor iOS** complet est déjà configuré (`com.ovarloud.geopop`, icône opaque `1024×1024`, région `fr`) dans [ios/](ios/).
+
+Sur un Mac avec Xcode installé :
+
+```bash
+git clone https://github.com/ovarloud/geopop.git
+cd geopop
+npm install
+npm run ios:sync   # Compile dist/ et synchronise le projet iOS
+npm run ios:open   # Ouvre ios/App/App.xcodeproj dans Xcode
+```
+
+Dans Xcode :
+1. Sélectionne la cible **App** → **Signing & Capabilities** → choisis ton **Team** (un compte Apple ID gratuit suffit pour installer sur tes propres iPhones).
+2. Branche l’iPhone en USB, sélectionne-le en haut de Xcode, puis clique sur **▶ Run**.
+3. Sur l’iPhone : si demandé, autorise le développeur dans **Réglages → Général → VPN et gestion de l’appareil**.
+
+*(Note : Apple impose macOS + Xcode pour compiler et signer un fichier `.ipa` natif ; avec un compte Apple gratuit, la signature sur l’iPhone est à renouveler tous les 7 jours, ou sans limite via un compte Apple Developer / TestFlight.)*
 
 ## Commandes locales
 
@@ -21,17 +51,10 @@ npm install
 npm run validate   # Vérifie 100 % des pays, IDs carte, drapeaux SVG et coordonnées
 npm run dev        # Lance le serveur de développement
 npm run build      # Vérifie TypeScript et génère dist/ (base relative ./)
+npm run ios:sync   # Compile et met à jour le projet Xcode dans ios/
+npm run ios:open   # Ouvre le projet Xcode (macOS)
 ```
 
-## Déployer sur GitHub Pages
+## Déployer la version web (GitHub Pages)
 
-Un workflow GitHub Actions est déjà prêt dans `.github/workflows/deploy-pages.yml`.
-
-1. Crée un dépôt GitHub (par exemple `geopop`) et pousse ce projet sur la branche `main`.
-2. Sur GitHub, va dans **Settings → Pages → Build and deployment → Source** et sélectionne **GitHub Actions**.
-3. À chaque push sur `main`, le jeu est validé (`npm run validate`), compilé (`npm run build`) et publié automatiquement sur `https://<ton-compte>.github.io/geopop/`.
-
-## Installer sur smartphone
-
-- **iPhone / iPad (Safari)** : ouvre l’URL GitHub Pages → bouton **Partager** → **Sur l’écran d’accueil**.
-- **Android (Chrome)** : ouvre l’URL GitHub Pages → menu **⋮** → **Installer l’application** / **Ajouter à l’écran d’accueil**.
+Un workflow GitHub Actions est prêt dans `.github/workflows/deploy-pages.yml` : à chaque push sur `main`, le jeu est validé (`npm run validate`), compilé (`npm run build`) et publié automatiquement sur `https://ovarloud.github.io/geopop/`.

@@ -1,4 +1,4 @@
-import { Check, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
+import { Check, Pencil, Plus, Smartphone, Trash2, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { computeGlobalMastery, getAvatar, getLevelInfo } from '../utils/storage';
 
@@ -9,6 +9,7 @@ interface ProfilesViewProps {
   onAddProfile: () => void;
   onEditProfile: (profile: PlayerProfile) => void;
   onDeleteProfile: (id: string) => void;
+  onOpenInstall?: () => void;
 }
 
 export function ProfilesView({
@@ -18,6 +19,7 @@ export function ProfilesView({
   onAddProfile,
   onEditProfile,
   onDeleteProfile,
+  onOpenInstall,
 }: ProfilesViewProps) {
   const sorted = [...profiles].sort((a, b) => b.xp - a.xp);
 
@@ -145,6 +147,28 @@ export function ProfilesView({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {onOpenInstall && (
+        <div className="card-arcade p-4 flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+            <Smartphone className="w-5 h-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-extrabold text-slate-900">Installer l’app</div>
+            <div className="text-xs font-medium text-slate-500">
+              Ouvre GeoPop en plein écran sur iPhone sans Safari
+            </div>
+          </div>
+          <button
+            type="button"
+            id="profiles-install-btn"
+            onClick={onOpenInstall}
+            className="px-3.5 h-10 rounded-xl bg-blue-600 text-white text-xs font-extrabold shadow-[0_3px_0_#1D4ED8] active:translate-y-[1px] shrink-0"
+          >
+            Voir
+          </button>
         </div>
       )}
     </div>
