@@ -12,8 +12,7 @@ import { playTap } from '../utils/sound';
 
 const DISMISS_KEY = 'geopop_install_dismissed_v1';
 const APP_URL = 'https://ovarloud.github.io/geopop/';
-const APK_DOWNLOAD_URL =
-  'https://github.com/ovarloud/geopop/releases/latest/download/GeoPop-v1.0.0.apk';
+const APK_DOWNLOAD_URL = 'https://ovarloud.github.io/geopop/GeoPop-v1.0.0.apk';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -208,6 +207,7 @@ export function InstallAppModal({
           <div className="space-y-3">
             <a
               href={APK_DOWNLOAD_URL}
+              download="GeoPop-v1.0.0.apk"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => playTap()}
@@ -252,6 +252,7 @@ export function InstallAppModal({
             </button>
             <a
               href={APK_DOWNLOAD_URL}
+              download="GeoPop-v1.0.0.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full h-11 btn-arcade-soft text-xs font-extrabold text-slate-700 flex items-center justify-center gap-2 no-underline"
@@ -313,6 +314,7 @@ export function InstallAppModal({
 
             <a
               href={APK_DOWNLOAD_URL}
+              download="GeoPop-v1.0.0.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full h-11 btn-arcade-soft text-xs font-extrabold text-emerald-700 border-emerald-200 bg-emerald-50 flex items-center justify-center gap-2 no-underline"

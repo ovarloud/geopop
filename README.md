@@ -16,7 +16,7 @@ Un jeu de géographie mobile-first, coloré et fluide pour apprendre les **pays 
 
 ## 1. Installer la vraie appli Android (Pixel 9a / Android)
 
-1. Télécharge **`GeoPop-v1.0.0.apk`** depuis les [Releases GitHub](https://github.com/ovarloud/geopop/releases/latest) (ou directement via le bouton **Installer** dans l’app).
+1. Télécharge **[GeoPop-v1.0.0.apk](https://ovarloud.github.io/geopop/GeoPop-v1.0.0.apk)** (lien direct, 4,0 Mo) ou touche le bouton **Installer** dans l’app.
 2. Ouvre le fichier téléchargé.
 3. Si Android le demande, autorise **« Installer des applis inconnues »** pour ton navigateur / Gestionnaire de fichiers, puis touche **Installer**.
 

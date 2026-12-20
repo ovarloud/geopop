@@ -36,6 +36,12 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Copy Android APK to Pages output
+        run: |
+          if [ -f downloads/GeoPop-v1.0.0.apk ]; then
+            cp downloads/GeoPop-v1.0.0.apk dist/GeoPop-v1.0.0.apk
+          fi
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
