@@ -12,6 +12,8 @@ import { playTap } from '../utils/sound';
 
 const DISMISS_KEY = 'geopop_install_dismissed_v1';
 const APP_URL = 'https://ovarloud.github.io/geopop/';
+const APK_DOWNLOAD_URL =
+  'https://github.com/ovarloud/geopop/releases/latest/download/GeoPop-v1.0.0.apk';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -31,15 +33,16 @@ export function isStandaloneMode(): boolean {
 
 function getPlatformInfo() {
   if (typeof navigator === 'undefined') {
-    return { isIos: false, isIosSafari: false, isIosOtherBrowser: false };
+    return { isIos: false, isIosSafari: false, isIosOtherBrowser: false, isAndroid: false };
   }
   const ua = navigator.userAgent;
+  const isAndroid = /Android/i.test(ua);
   const isIos =
     /iPad|iPhone|iPod/.test(ua) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isOtherIos = isIos && /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua);
   const isIosSafari = isIos && !isOtherIos && /Safari/.test(ua);
-  return { isIos, isIosSafari, isIosOtherBrowser: isOtherIos };
+  return { isIos, isIosSafari, isIosOtherBrowser: isOtherIos, isAndroid };
 }
 
 export function useInstallApp() {
@@ -95,6 +98,8 @@ interface InstallAppBannerProps {
 }
 
 export function InstallAppBanner({ onOpenModal, onDismiss }: InstallAppBannerProps) {
+  const { isAndroid } = getPlatformInfo();
+
   return (
     <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-pink-50 border-2 border-blue-200/80 shadow-[0_3px_0_#DBEAFE]">
       <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -102,7 +107,7 @@ export function InstallAppBanner({ onOpenModal, onDismiss }: InstallAppBannerPro
       </div>
       <div className="flex-1 min-w-0">
         <div className="text-xs font-extrabold text-slate-900 leading-tight">
-          Installer l’app hors navigateur
+          {isAndroid ? 'Télécharger l’app Android (.apk)' : 'Installer l’app hors navigateur'}
         </div>
         <div className="text-[11px] font-semibold text-slate-500 truncate">
           Plein écran &amp; icône sur ton écran d’accueil
@@ -146,7 +151,7 @@ export function InstallAppModal({
   onTriggerNativePrompt,
   onClose,
 }: InstallAppModalProps) {
-  const { isIosOtherBrowser } = getPlatformInfo();
+  const { isIosOtherBrowser, isAndroid } = getPlatformInfo();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -181,7 +186,7 @@ export function InstallAppModal({
                 Installer GeoPop
               </h2>
               <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                S’ouvre en plein écran, sans barre de navigateur !
+                Vraie appli plein écran, sans barre de navigateur !
               </p>
             </div>
           </div>
@@ -199,7 +204,36 @@ export function InstallAppModal({
           </button>
         </div>
 
-        {canPromptNative ? (
+        {isAndroid ? (
+          <div className="space-y-3">
+            <a
+              href={APK_DOWNLOAD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => playTap()}
+              className="w-full h-12 text-white text-sm btn-arcade flex items-center justify-center gap-2 no-underline"
+              style={{ backgroundColor: '#16A34A', ['--btn-shadow' as string]: '#15803D' }}
+            >
+              <Download className="w-4 h-4" /> Télécharger l’app Android (.apk)
+            </a>
+            <p className="text-xs font-medium text-slate-600 leading-relaxed">
+              Une fois téléchargée, ouvre le fichier <strong>GeoPop-v1.0.0.apk</strong> sur ton Pixel/Android. Si demandé, autorise <em>« Installer des applis inconnues »</em> pour ton navigateur.
+            </p>
+            {canPromptNative && (
+              <button
+                type="button"
+                onClick={async () => {
+                  playTap();
+                  const ok = await onTriggerNativePrompt();
+                  if (ok) onClose();
+                }}
+                className="w-full h-11 btn-arcade-soft text-xs font-extrabold text-slate-700 flex items-center justify-center gap-2"
+              >
+                <Smartphone className="w-4 h-4 text-blue-600" /> Ou ajouter rapidement via Chrome
+              </button>
+            )}
+          </div>
+        ) : canPromptNative ? (
           <div className="space-y-3">
             <p className="text-sm font-medium text-slate-600 leading-relaxed">
               Ton navigateur permet d’installer GeoPop directement sur ton appareil comme une vraie application.
@@ -216,6 +250,14 @@ export function InstallAppModal({
             >
               <Download className="w-4 h-4" /> Installer maintenant
             </button>
+            <a
+              href={APK_DOWNLOAD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full h-11 btn-arcade-soft text-xs font-extrabold text-slate-700 flex items-center justify-center gap-2 no-underline"
+            >
+              <Download className="w-4 h-4 text-emerald-600" /> Télécharger le fichier .apk (Android)
+            </a>
           </div>
         ) : isIosOtherBrowser ? (
           <div className="space-y-3">
@@ -268,6 +310,15 @@ export function InstallAppModal({
                 </div>
               </li>
             </ol>
+
+            <a
+              href={APK_DOWNLOAD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full h-11 btn-arcade-soft text-xs font-extrabold text-emerald-700 border-emerald-200 bg-emerald-50 flex items-center justify-center gap-2 no-underline"
+            >
+              <Download className="w-4 h-4" /> Sur Android ? Télécharger le .apk
+            </a>
 
             <button
               type="button"

@@ -10,6 +10,9 @@ const config: CapacitorConfig = {
     scrollEnabled: true,
     backgroundColor: '#F6F9FF',
   },
+  android: {
+    backgroundColor: '#F6F9FF',
+  },
 };
 
 export default config;
