@@ -13,11 +13,14 @@ export const BADGES: BadgeDef[] = [
   {
     id: 'perfect_round',
     title: 'Sans Faute',
-    description: 'Réussir 10/10 sur une manche complète',
+    description: 'Réussir 100 % sur une manche sans utiliser d’indice',
     icon: 'Crown',
     color: '#F59E0B',
     colorSoft: '#FEF3C7',
-    check: (_p, ctx) => ctx.roundTotal >= 5 && ctx.roundCorrectCount === ctx.roundTotal,
+    check: (_p, ctx) =>
+      ctx.roundTotal >= 5 &&
+      ctx.roundCorrectCount === ctx.roundTotal &&
+      ctx.roundHintsUsed === 0,
   },
   {
     id: 'combo_5',

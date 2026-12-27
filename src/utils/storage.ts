@@ -167,13 +167,16 @@ export function applyRoundResults(
   let roundCorrect = 0;
   let roundPinsClose = 0;
   let flagsCorrect = 0;
+  let roundHintsUsed = 0;
   const continentsTouched = new Set<ContinentId>(profile.continentsPlayed);
 
   for (const r of results) {
     const iso = r.question.country.iso2;
     const prev = nextStats[iso] || { correct: 0, wrong: 0, lastSeen: 0 };
+    const usedHint = !!r.hintUsed;
+    if (usedHint) roundHintsUsed += 1;
     nextStats[iso] = {
-      correct: prev.correct + (r.correct ? 1 : 0),
+      correct: prev.correct + (r.correct ? (usedHint ? 0.5 : 1) : 0),
       wrong: prev.wrong + (r.correct ? 0 : 1),
       lastSeen: now,
     };
@@ -194,7 +197,8 @@ export function applyRoundResults(
     bestStreak: Math.max(profile.bestStreak, maxStreak),
     gamesPlayed: profile.gamesPlayed + 1,
     perfectRounds:
-      profile.perfectRounds + (results.length >= 5 && roundCorrect === results.length ? 1 : 0),
+      profile.perfectRounds +
+      (results.length >= 5 && roundCorrect === results.length && roundHintsUsed === 0 ? 1 : 0),
     flagsCorrectTotal: profile.flagsCorrectTotal + flagsCorrect,
     pinsCloseTotal: profile.pinsCloseTotal + roundPinsClose,
     countryStats: nextStats,
@@ -208,6 +212,7 @@ export function applyRoundResults(
     roundMaxStreak: maxStreak,
     roundMode: mode,
     roundPinsClose,
+    roundHintsUsed,
     continentMastery: computeContinentMastery(updated),
   };
 

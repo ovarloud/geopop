@@ -114,6 +114,8 @@ export interface QuestionResult {
   detail?: string;
   distanceKm?: number;
   userAnswerLabel?: string;
+  hintUsed?: boolean;
+  scoreEarned?: number;
 }
 
 export interface RoundSummaryData {
@@ -144,5 +146,6 @@ export interface BadgeCheckContext {
   roundMaxStreak: number;
   roundMode: GameMode;
   roundPinsClose: number;
+  roundHintsUsed: number;
   continentMastery: Record<ContinentId, number>;
 }

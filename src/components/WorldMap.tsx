@@ -60,9 +60,8 @@ interface WorldMapProps {
   onPlacePin?: (lat: number, lon: number) => void;
   correctIso?: string | null;
   wrongIso?: string | null;
-  hintIso?: string | null;
-  hintPulseCoord?: [number, number] | null; // [lon, lat]
-  focusTarget?: { lon: number; lat: number; zoom?: number; seq: number } | null;
+  hintZone?: { cx: number; cy: number; radius: number } | null;
+  focusTarget?: { lon: number; lat: number; zoom?: number; exactZoom?: boolean; seq: number } | null;
   playerPin?: { lat: number; lon: number } | null;
   targetPin?: { lat: number; lon: number; label?: string } | null;
   showDistanceLine?: boolean;
@@ -76,7 +75,6 @@ interface MapPathsLayerProps {
   region: RegionFilter;
   correctIso?: string | null;
   wrongIso?: string | null;
-  hintIso?: string | null;
   hoveredIso: string | null;
   hoveredContinent: RegionFilter | null;
   onPathEnter: (iso: string | null, cont: RegionFilter | null) => void;
@@ -87,7 +85,6 @@ const MapPathsLayer = React.memo(function MapPathsLayer({
   region,
   correctIso,
   wrongIso,
-  hintIso,
   hoveredIso,
   hoveredContinent,
   onPathEnter,
@@ -98,7 +95,6 @@ const MapPathsLayer = React.memo(function MapPathsLayer({
         const c = feat.country;
         const isCorrect = c && correctIso === c.iso2;
         const isWrong = c && wrongIso === c.iso2;
-        const isHint = c && hintIso === c.iso2;
         const inActiveRegion = !c ? false : region === 'world' || c.continent === region;
 
         let fill = '#E5EEF8';
@@ -130,10 +126,6 @@ const MapPathsLayer = React.memo(function MapPathsLayer({
             fill = '#EF4444';
             stroke = '#FFFFFF';
             strokeWidth = 0.95;
-          } else if (isHint) {
-            fill = '#FACC15';
-            stroke = '#FFFFFF';
-            strokeWidth = 0.9;
           } else if (c && inActiveRegion) {
             const cMeta = CONTINENT_MAP[c.continent];
             if (interactionMode === 'reveal') {
@@ -195,8 +187,7 @@ export function WorldMap({
   onPlacePin,
   correctIso,
   wrongIso,
-  hintIso,
-  hintPulseCoord,
+  hintZone,
   focusTarget,
   playerPin,
   targetPin,
@@ -250,13 +241,15 @@ export function WorldMap({
     setCamera(next);
   }, [region, containerSize.w, containerSize.h]);
 
-  // Focus camera on a specific coordinate (e.g. after wrong answer or hint)
+  // Focus camera on a specific coordinate (e.g. after wrong answer or gentle pan to hint zone)
   useEffect(() => {
     if (!focusTarget) return;
     const pt = projectLonLat(focusTarget.lon, focusTarget.lat);
     if (!pt) return;
     setIsAnimating(true);
-    const targetScale = Math.max(cameraRef.current.scale, focusTarget.zoom ?? 3.6);
+    const targetScale = focusTarget.exactZoom
+      ? focusTarget.zoom ?? cameraRef.current.scale
+      : Math.max(cameraRef.current.scale, focusTarget.zoom ?? 3.6);
     setCamera(
       clampCamera({
         scale: targetScale,
@@ -465,7 +458,6 @@ export function WorldMap({
   const invScale = 1 / Math.max(1, camera.scale);
   const playerPt = playerPin ? projectLonLat(playerPin.lon, playerPin.lat) : null;
   const targetPt = targetPin ? projectLonLat(targetPin.lon, targetPin.lat) : null;
-  const hintPt = hintPulseCoord ? projectLonLat(hintPulseCoord[0], hintPulseCoord[1]) : null;
 
   const isInteractiveMap = interactionMode === 'country_quiz' || interactionMode === 'pin_quiz';
 
@@ -496,6 +488,14 @@ export function WorldMap({
         role="img"
         aria-label="Mappemonde interactive"
       >
+        <defs>
+          <radialGradient id="hintZoneGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.10" />
+            <stop offset="68%" stopColor="#F59E0B" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#FF6B4A" stopOpacity="0.28" />
+          </radialGradient>
+        </defs>
+
         {/* Subtle latitude/equator shimmer */}
         <g
           style={{
@@ -520,7 +520,6 @@ export function WorldMap({
             region={region}
             correctIso={correctIso}
             wrongIso={wrongIso}
-            hintIso={hintIso}
             hoveredIso={hoveredIso}
             hoveredContinent={hoveredContinent}
             onPathEnter={(iso, cont) => {
@@ -535,14 +534,11 @@ export function WorldMap({
             if (!pt) return null;
             const isCorrect = correctIso === c.iso2;
             const isWrong = wrongIso === c.iso2;
-            const isHint = hintIso === c.iso2;
             const dotColor = isCorrect
               ? '#16A34A'
               : isWrong
                 ? '#DC2626'
-                : isHint
-                  ? '#EAB308'
-                  : CONTINENT_MAP[c.continent].color;
+                : CONTINENT_MAP[c.continent].color;
             return (
               <g
                 key={`dot_${c.iso2}`}
@@ -557,7 +553,7 @@ export function WorldMap({
                 <circle
                   r={Math.min(5.2, 4.2 * invScale)}
                   fill={dotColor}
-                  fillOpacity={isCorrect || isWrong || isHint ? 1 : 0.72}
+                  fillOpacity={isCorrect || isWrong ? 1 : 0.72}
                   stroke="#FFFFFF"
                   strokeWidth={Math.min(1.8, 1.5 * invScale)}
                 />
@@ -565,24 +561,80 @@ export function WorldMap({
             );
           })}
 
-          {/* Hint pulse ring */}
-          {hintPt && (
-            <g transform={`translate(${hintPt[0]}, ${hintPt[1]})`} pointerEvents="none">
+          {/* Broad offset Zone search circle (never highlights target country or exact center) */}
+          {hintZone && (
+            <g
+              transform={`translate(${hintZone.cx}, ${hintZone.cy})`}
+              pointerEvents="none"
+              data-testid="hint-zone-circle"
+            >
+              {/* Soft translucent search area */}
+              <circle r={hintZone.radius} fill="url(#hintZoneGrad)" />
+              {/* Subtle inner concentric ring */}
               <circle
-                r={26 * invScale}
-                fill="#FACC15"
-                fillOpacity={0.28}
-                stroke="#EAB308"
-                strokeWidth={2 * invScale}
-                className="pulse-ring"
-              />
-              <circle
-                r={16 * invScale}
+                r={hintZone.radius * 0.88}
                 fill="none"
-                stroke="#EAB308"
-                strokeWidth={2 * invScale}
-                strokeDasharray={`${4 * invScale} ${3 * invScale}`}
+                stroke="#F59E0B"
+                strokeOpacity={0.35}
+                strokeWidth={1.2 * invScale}
+                strokeDasharray={`${4 * invScale} ${4 * invScale}`}
               />
+              {/* Animated outer dashed rim */}
+              <circle
+                r={hintZone.radius}
+                fill="none"
+                stroke="#F97316"
+                strokeWidth={2.6 * invScale}
+                strokeDasharray={`${8 * invScale} ${5 * invScale}`}
+                strokeLinecap="round"
+                className="hint-zone-spin"
+              />
+              {/* 4 subtle compass ticks on the outer rim (no center dot) */}
+              {[0, 90, 180, 270].map((deg) => (
+                <line
+                  key={`tick_${deg}`}
+                  x1={0}
+                  y1={-hintZone.radius - 4 * invScale}
+                  x2={0}
+                  y2={-hintZone.radius + 4 * invScale}
+                  stroke="#EA580C"
+                  strokeWidth={2.2 * invScale}
+                  strokeLinecap="round"
+                  transform={`rotate(${deg})`}
+                />
+              ))}
+              {/* Clean floating pill label above the circle (scaled for mobile legibility) */}
+              {(() => {
+                const labelScale = invScale * (containerSize.w < 520 ? 1.65 : 1.0);
+                const placeBelow = hintZone.cy - hintZone.radius - 32 * labelScale < 8;
+                const yOffset = placeBelow
+                  ? hintZone.radius + 22 * labelScale
+                  : -hintZone.radius - 11 * labelScale;
+                return (
+                  <g transform={`translate(0, ${yOffset})`}>
+                    <rect
+                      x={-54 * labelScale}
+                      y={-18 * labelScale}
+                      width={108 * labelScale}
+                      height={25 * labelScale}
+                      rx={12.5 * labelScale}
+                      fill="#9A3412"
+                      fillOpacity={0.94}
+                      stroke="#FFFFFF"
+                      strokeWidth={1.8 * labelScale}
+                    />
+                    <text
+                      textAnchor="middle"
+                      y={-1 * labelScale}
+                      fill="#FFFFFF"
+                      fontSize={13.5 * labelScale}
+                      fontWeight={700}
+                    >
+                      Zone large
+                    </text>
+                  </g>
+                );
+              })()}
             </g>
           )}
 

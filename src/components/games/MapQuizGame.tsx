@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ArrowRight, CheckCircle2, Lightbulb, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Radar, XCircle } from 'lucide-react';
 import type { Country, QuestionResult, QuizQuestion, RegionFilter } from '../../types';
+import { MAP_HEIGHT, MAP_WIDTH, projectLonLat, unprojectPoint } from '../../utils/geo';
 import { playCorrect, playTap, playWrong } from '../../utils/sound';
 import { FlagCard } from '../FlagCard';
 import { WorldMap } from '../WorldMap';
@@ -13,21 +14,36 @@ interface MapQuizGameProps {
   onExit: () => void;
 }
 
+const ZONE_RADIUS_BY_REGION: Record<RegionFilter, number> = {
+  europe: 38,
+  south_america: 50,
+  africa: 58,
+  oceania: 56,
+  north_america: 60,
+  asia: 66,
+  world: 82,
+};
+
 export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGameProps) {
+  const maxHints = Math.min(3, Math.max(1, Math.ceil(questions.length / 3)));
+
   const [index, setIndex] = useState(0);
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(0);
   const [results, setResults] = useState<QuestionResult[]>([]);
-  const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
+  const [hintsRemaining, setHintsRemaining] = useState(maxHints);
+  const [hintZone, setHintZone] = useState<{ cx: number; cy: number; radius: number } | null>(null);
   const [answered, setAnswered] = useState<{
     correct: boolean;
     pickedIso: string;
     xpEarned: number;
+    hintUsed: boolean;
   } | null>(null);
   const [focusTarget, setFocusTarget] = useState<{
     lon: number;
     lat: number;
     zoom?: number;
+    exactZoom?: boolean;
     seq: number;
   } | null>(null);
 
@@ -39,10 +55,13 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
   const handleSelectCountry = (picked: Country) => {
     if (answered) return;
     const isCorrect = picked.iso2 === target.iso2;
-    const nextStreak = isCorrect ? streak + 1 : 0;
-    const mult = isCorrect ? Math.min(3, 1 + Math.floor(streak / 3)) : 1;
-    const hintPenalty = hintLevel === 2 ? 10 : hintLevel === 1 ? 5 : 0;
-    const xpEarned = isCorrect ? Math.max(10, (25 - hintPenalty) * mult) : 0;
+    const usedHint = !!hintZone;
+
+    // Using the Zone hint applies a strict malus: max 50 % score, flat 10 XP, and resets combo streak.
+    const nextStreak = isCorrect && !usedHint ? streak + 1 : 0;
+    const mult = isCorrect && !usedHint ? Math.min(3, 1 + Math.floor(streak / 3)) : 1;
+    const xpEarned = isCorrect ? (usedHint ? 10 : 25 * mult) : 0;
+    const scoreEarned = isCorrect ? (usedHint ? 0.5 : 1) : 0;
 
     if (isCorrect) {
       playCorrect(nextStreak);
@@ -58,7 +77,7 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
 
     setStreak(nextStreak);
     setMaxStreak((prev) => Math.max(prev, nextStreak));
-    setAnswered({ correct: isCorrect, pickedIso: picked.iso2, xpEarned });
+    setAnswered({ correct: isCorrect, pickedIso: picked.iso2, xpEarned, hintUsed: usedHint });
 
     setResults((prev) => [
       ...prev,
@@ -66,24 +85,46 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
         question: current,
         correct: isCorrect,
         xpEarned,
+        hintUsed: usedHint,
+        scoreEarned,
         userAnswerLabel: picked.name,
-        detail: isCorrect ? `Trouvé !` : `Tu as touché : ${picked.name}`,
+        detail: isCorrect
+          ? usedHint
+            ? 'Trouvé avec indice Zone (50 %)'
+            : 'Trouvé sans indice (100 %)'
+          : `Tu as touché : ${picked.name}`,
       },
     ]);
   };
 
-  const handleHint = () => {
-    if (answered || hintLevel >= 2) return;
+  const handleZoneHint = () => {
+    if (answered || hintZone || hintsRemaining <= 0) return;
+    const pt = projectLonLat(target.focusCoord[0], target.focusCoord[1]);
+    if (!pt) return;
+
     playTap();
-    const next = (hintLevel + 1) as 1 | 2;
-    setHintLevel(next);
-    if (next === 2) {
-      setFocusTarget({
-        lon: target.focusCoord[0],
-        lat: target.focusCoord[1],
-        zoom: region === 'world' ? 3.0 : 3.2,
-        seq: Date.now(),
-      });
+    const radius = ZONE_RADIUS_BY_REGION[region];
+    // Offset the circle randomly so the target country is inside the broad zone, never dead-center
+    const angle = Math.random() * Math.PI * 2;
+    const distance = radius * (0.3 + Math.random() * 0.26);
+    const cx = Math.min(MAP_WIDTH - 16, Math.max(16, pt[0] + Math.cos(angle) * distance));
+    const cy = Math.min(MAP_HEIGHT - 16, Math.max(16, pt[1] + Math.sin(angle) * distance));
+
+    setHintZone({ cx, cy, radius });
+    setHintsRemaining((prev) => Math.max(0, prev - 1));
+
+    // In World mode only, gently pan toward the broad offset zone without zooming onto the country
+    if (region === 'world') {
+      const offsetLonLat = unprojectPoint(cx, cy);
+      if (offsetLonLat) {
+        setFocusTarget({
+          lon: offsetLonLat[0],
+          lat: offsetLonLat[1],
+          zoom: 1.45,
+          exactZoom: true,
+          seq: Date.now(),
+        });
+      }
     }
   };
 
@@ -94,10 +135,12 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
       return;
     }
     setIndex(index + 1);
-    setHintLevel(0);
+    setHintZone(null);
     setAnswered(null);
     setFocusTarget(null);
   };
+
+  const hintButtonDisabled = !!answered || !!hintZone || hintsRemaining <= 0;
 
   return (
     <div className="flex flex-col min-h-[calc(100dvh-64px)] max-w-4xl mx-auto">
@@ -119,10 +162,9 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 truncate">
               {target.name}
             </h2>
-            {hintLevel >= 1 && !answered && (
-              <div className="text-xs font-bold text-amber-700 mt-0.5">
-                Indice : capitale « {target.capital.name} »
-                {hintLevel === 2 ? ' · Zone entourée sur la carte' : ''}
+            {hintZone && !answered && (
+              <div className="text-xs font-bold text-amber-700 mt-0.5 leading-snug">
+                Zone large affichée · Malus −50 % sur cette question
               </div>
             )}
           </div>
@@ -130,12 +172,23 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
           <button
             type="button"
             id="map-hint-btn"
-            onClick={handleHint}
-            disabled={!!answered || hintLevel >= 2}
-            className="btn-arcade-soft px-3 h-11 flex items-center gap-1.5 text-xs font-extrabold text-amber-700 border-amber-200 bg-amber-50 shrink-0 disabled:opacity-45"
+            onClick={handleZoneHint}
+            disabled={hintButtonDisabled}
+            className="btn-arcade-soft px-3 py-1.5 min-h-[44px] flex items-center gap-1.5 text-amber-800 border-amber-300 bg-amber-50 shrink-0 disabled:opacity-50"
           >
-            <Lightbulb className="w-4 h-4 text-amber-500" />
-            <span>{hintLevel === 0 ? 'Indice' : hintLevel === 1 ? 'Zone' : 'Max'}</span>
+            <Radar className="w-4 h-4 text-orange-500 shrink-0" />
+            <span className="flex flex-col items-start leading-tight text-left">
+              <span className="text-xs font-extrabold whitespace-nowrap">
+                {hintZone
+                  ? 'Zone active'
+                  : hintsRemaining > 0
+                    ? `Zone (${hintsRemaining}/${maxHints})`
+                    : '0 zone'}
+              </span>
+              <span className="text-[10px] font-bold text-orange-700 whitespace-nowrap">
+                {hintZone ? '−50 %' : hintsRemaining > 0 ? 'Malus −50 %' : 'Épuisé'}
+              </span>
+            </span>
           </button>
         </div>
       </div>
@@ -148,8 +201,7 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
           onSelectCountry={handleSelectCountry}
           correctIso={answered ? target.iso2 : null}
           wrongIso={answered && !answered.correct ? answered.pickedIso : null}
-          hintIso={!answered && hintLevel === 2 ? target.iso2 : null}
-          hintPulseCoord={!answered && hintLevel === 2 ? target.focusCoord : null}
+          hintZone={!answered ? hintZone : null}
           focusTarget={focusTarget}
           heightClass="h-[52dvh] min-h-[300px] sm:h-[470px]"
           disabled={!!answered}
@@ -168,23 +220,37 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
           <div
             className={`rounded-[1.35rem] border-2 p-3.5 shadow-lg animate-slide-up ${
               answered.correct
-                ? 'bg-emerald-50 border-emerald-300'
+                ? answered.hintUsed
+                  ? 'bg-amber-50 border-amber-300'
+                  : 'bg-emerald-50 border-emerald-300'
                 : 'bg-rose-50 border-rose-300'
             }`}
           >
             <div className="flex items-start gap-3">
               <FlagCard iso2={target.iso2} countryName={target.name} size="sm" className="mt-0.5" />
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div
                     className={`font-extrabold text-base flex items-center gap-1.5 ${
-                      answered.correct ? 'text-emerald-800' : 'text-rose-800'
+                      answered.correct
+                        ? answered.hintUsed
+                          ? 'text-amber-800'
+                          : 'text-emerald-800'
+                        : 'text-rose-800'
                     }`}
                   >
                     {answered.correct ? (
-                      <>
-                        <CheckCircle2 className="w-5 h-5 shrink-0" /> Bravo !
-                      </>
+                      answered.hintUsed ? (
+                        <>
+                          <CheckCircle2 className="w-5 h-5 shrink-0 text-amber-600" />
+                          <span>Trouvé avec indice (50 %)</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-5 h-5 shrink-0" />
+                          <span>Bravo ! (100 %)</span>
+                        </>
+                      )
                     ) : (
                       <>
                         <XCircle className="w-5 h-5 shrink-0" /> C’était {target.name}
@@ -192,8 +258,12 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
                     )}
                   </div>
                   {answered.xpEarned > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold animate-float-xp">
-                      +{answered.xpEarned} XP
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-white text-xs font-extrabold whitespace-nowrap animate-float-xp ${
+                        answered.hintUsed ? 'bg-amber-600' : 'bg-emerald-600'
+                      }`}
+                    >
+                      +{answered.xpEarned} XP{answered.hintUsed ? ' · Malus −50 %' : ''}
                     </span>
                   )}
                 </div>
@@ -210,8 +280,16 @@ export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGame
               onClick={handleNext}
               className="w-full h-12 mt-3 text-white text-sm btn-arcade flex items-center justify-center gap-2"
               style={{
-                backgroundColor: answered.correct ? '#16A34A' : '#EF4444',
-                ['--btn-shadow' as string]: answered.correct ? '#15803D' : '#B91C1C',
+                backgroundColor: answered.correct
+                  ? answered.hintUsed
+                    ? '#D97706'
+                    : '#16A34A'
+                  : '#EF4444',
+                ['--btn-shadow' as string]: answered.correct
+                  ? answered.hintUsed
+                    ? '#B45309'
+                    : '#15803D'
+                  : '#B91C1C',
               }}
             >
               <span>{index + 1 >= questions.length ? 'Voir mon score' : 'Question suivante'}</span>
