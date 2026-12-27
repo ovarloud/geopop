@@ -12,7 +12,7 @@ import { playTap } from '../utils/sound';
 
 const DISMISS_KEY = 'geopop_install_dismissed_v1';
 const APP_URL = 'https://ovarloud.github.io/geopop/';
-const APK_DOWNLOAD_URL = 'https://ovarloud.github.io/geopop/GeoPop-v1.1.0.apk';
+const APK_DOWNLOAD_URL = 'https://ovarloud.github.io/geopop/GeoPop-v1.1.1.apk';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -207,7 +207,7 @@ export function InstallAppModal({
           <div className="space-y-3">
             <a
               href={APK_DOWNLOAD_URL}
-              download="GeoPop-v1.1.0.apk"
+              download="GeoPop-v1.1.1.apk"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => playTap()}
@@ -217,7 +217,7 @@ export function InstallAppModal({
               <Download className="w-4 h-4" /> Télécharger l’app Android (.apk)
             </a>
             <p className="text-xs font-medium text-slate-600 leading-relaxed">
-              Une fois téléchargée, ouvre le fichier <strong>GeoPop-v1.1.0.apk</strong> sur ton Pixel/Android. Si demandé, autorise <em>« Installer des applis inconnues »</em> pour ton navigateur.
+              Une fois téléchargée, ouvre le fichier <strong>GeoPop-v1.1.1.apk</strong> sur ton Pixel/Android. Si demandé, autorise <em>« Installer des applis inconnues »</em> pour ton navigateur.
             </p>
             {canPromptNative && (
               <button
@@ -252,7 +252,7 @@ export function InstallAppModal({
             </button>
             <a
               href={APK_DOWNLOAD_URL}
-              download="GeoPop-v1.1.0.apk"
+              download="GeoPop-v1.1.1.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full h-11 btn-arcade-soft text-xs font-extrabold text-slate-700 flex items-center justify-center gap-2 no-underline"
@@ -314,7 +314,7 @@ export function InstallAppModal({
 
             <a
               href={APK_DOWNLOAD_URL}
-              download="GeoPop-v1.1.0.apk"
+              download="GeoPop-v1.1.1.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full h-11 btn-arcade-soft text-xs font-extrabold text-emerald-700 border-emerald-200 bg-emerald-50 flex items-center justify-center gap-2 no-underline"

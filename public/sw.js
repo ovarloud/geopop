@@ -1,4 +1,4 @@
-const CACHE_NAME = 'geopop-cache-v4';
+const CACHE_NAME = 'geopop-cache-v5';
 const PRECACHE = [
   './',
   './index.html',

@@ -15,17 +15,17 @@ interface MapQuizGameProps {
 }
 
 const ZONE_RADIUS_BY_REGION: Record<RegionFilter, number> = {
-  europe: 38,
-  south_america: 50,
-  africa: 58,
-  oceania: 56,
-  north_america: 60,
-  asia: 66,
-  world: 82,
+  europe: 30,
+  south_america: 42,
+  africa: 48,
+  oceania: 46,
+  north_america: 50,
+  asia: 54,
+  world: 66,
 };
 
 export function MapQuizGame({ questions, region, onFinish, onExit }: MapQuizGameProps) {
-  const maxHints = Math.min(3, Math.max(1, Math.ceil(questions.length / 3)));
+  const maxHints = Math.min(5, Math.max(1, Math.ceil(questions.length / 2)));
 
   const [index, setIndex] = useState(0);
   const [streak, setStreak] = useState(0);
